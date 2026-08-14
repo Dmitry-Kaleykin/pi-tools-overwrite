@@ -1,0 +1,27 @@
+{
+  "name": "pi-tools-overwrite",
+  "version": "0.1.0",
+  "description": "Pi edit-tool override that preserves Windows-1251 and Unicode file encodings",
+  "type": "module",
+  "private": true,
+  "keywords": [
+    "pi-package",
+    "pi-extension",
+    "windows-1251",
+    "encoding"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check extensions/encoding-preserving-edit.js && node --check lib/encoding.js"
+  },
+  "pi": {
+    "extensions": [
+      "./extensions/encoding-preserving-edit.js"
+    ]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*"
+  },
+  "license": "MIT"
+}

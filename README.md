@@ -1,0 +1,69 @@
+# pi-tools-overwrite
+
+A Pi extension that overrides the built-in `edit` tool so edits preserve the
+file's original encoding. It is aimed primarily at Windows-1251 projects.
+
+Pi's standard editor reads a `Buffer` as UTF-8 and writes the result as UTF-8.
+That can recode a Windows-1251 file even when the requested replacement itself
+is plain ASCII. This extension inserts an encoding-aware filesystem layer while
+reusing Pi's own exact matching, multi-edit validation, diff rendering,
+line-ending preservation, mutation queue, and cancellation behavior.
+
+## Supported behavior
+
+- Valid UTF-8 remains UTF-8.
+- UTF-8, UTF-16LE, and UTF-16BE BOMs are retained.
+- Non-UTF-8 text automatically falls back to Windows-1251.
+- Characters that Windows-1251 cannot represent cause the edit to fail rather
+  than silently changing or corrupting the file.
+- Binary-looking files are rejected.
+
+## Use it
+
+Run Pi with the extension directly from this checkout:
+
+```sh
+pi --extension ./extensions/encoding-preserving-edit.js
+```
+
+Or install the package for the current project:
+
+```sh
+pi install -l /absolute/path/to/pi-tools-overwrite
+```
+
+For this checkout, that command is:
+
+```sh
+pi install -l /Users/donais/Documents/Projects/pi-tools-overwrite
+```
+
+Pi asks you to trust project-local packages before loading them. On startup it
+will also warn that the extension intentionally replaces the built-in `edit`
+tool.
+
+## ASCII-only Windows-1251 files
+
+An all-ASCII file has the same bytes in UTF-8 and Windows-1251, so its intended
+encoding cannot be detected. If Pi may add Cyrillic text to such files, force
+Windows-1251 for every BOM-less file in that Pi process:
+
+```sh
+PI_EDIT_ENCODING=windows-1251 pi --extension ./extensions/encoding-preserving-edit.js
+```
+
+A BOM still wins over the environment setting. The only accepted values are
+`auto` (the default), `windows-1251`, and `cp1251`.
+
+## Verify
+
+No npm install is required for tests or normal Pi loading because Pi supplies
+the extension peer packages:
+
+```sh
+npm test
+npm run check
+```
+
+The extension changes only `edit`. Pi's `write` tool still intentionally creates
+or overwrites files as UTF-8.
