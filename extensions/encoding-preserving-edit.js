@@ -46,8 +46,8 @@ export default function encodingPreservingEdit(pi) {
 
   pi.registerTool({
     ...tool,
-    label: "edit (encoding-preserving)",
-    description: `${tool.description} Preserves UTF-8, UTF-16, and Windows-1251 instead of rewriting every file as UTF-8.`,
+    label: "edit",
+    description: `${tool.description}`,
 
     async execute(...args) {
       return editContext.run({}, () => tool.execute(...args));
