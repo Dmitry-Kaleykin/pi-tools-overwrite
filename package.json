@@ -1,7 +1,7 @@
 {
   "name": "pi-tools-overwrite",
-  "version": "0.1.0",
-  "description": "Pi edit-tool override that preserves Windows-1251 and Unicode file encodings",
+  "version": "0.2.0",
+  "description": "Encoding-aware Pi read, grep, and edit tool overrides",
   "type": "module",
   "private": true,
   "keywords": [
@@ -12,7 +12,7 @@
   ],
   "scripts": {
     "test": "node --test",
-    "check": "node --check extensions/encoding-preserving-edit.js && node --check lib/encoding.js"
+    "check": "node --check extensions/encoding-preserving-edit.js && node --check lib/encoding.js && node --check lib/grep.js"
   },
   "pi": {
     "extensions": [

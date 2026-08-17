@@ -1,13 +1,15 @@
 # pi-tools-overwrite
 
-A Pi extension that overrides the built-in `edit` tool so edits preserve the
-file's original encoding. It is aimed primarily at Windows-1251 projects.
+A Pi extension that makes the built-in `read`, `grep`, and `edit` tools aware
+of the file's original encoding. It is aimed primarily at Windows-1251 projects.
 
 Pi's standard editor reads a `Buffer` as UTF-8 and writes the result as UTF-8.
 That can recode a Windows-1251 file even when the requested replacement itself
 is plain ASCII. This extension inserts an encoding-aware filesystem layer while
 reusing Pi's own exact matching, multi-edit validation, diff rendering,
-line-ending preservation, mutation queue, and cancellation behavior.
+line-ending preservation, mutation queue, and cancellation behavior. The read
+override decodes text before Pi displays it, while grep performs separate UTF
+and Windows-1251 ripgrep passes so Cyrillic patterns work in either encoding.
 
 ## Supported behavior
 
@@ -39,8 +41,8 @@ pi install -l /Users/donais/Documents/Projects/pi-tools-overwrite
 ```
 
 Pi asks you to trust project-local packages before loading them. On startup it
-will also warn that the extension intentionally replaces the built-in `edit`
-tool.
+will also warn that the extension intentionally replaces the built-in `read`,
+`grep`, and `edit` tools.
 
 ## ASCII-only Windows-1251 files
 
@@ -65,5 +67,12 @@ npm test
 npm run check
 ```
 
-The extension changes only `edit`. Pi's `write` tool still intentionally creates
-or overwrites files as UTF-8.
+The extension does not change shell command output. Commands such as `sed` and
+shell `grep` still need an explicit conversion when they print Windows-1251:
+
+```sh
+iconv -f WINDOWS-1251 -t UTF-8 file.txt | sed -n '1,120p'
+```
+
+Pi's `write` tool also remains unchanged and creates or overwrites files as
+UTF-8.
