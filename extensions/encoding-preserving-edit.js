@@ -1,36 +1,35 @@
-import { constants } from "node:fs";
-import { access, open, readFile, writeFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import { constants, existsSync } from "node:fs";
+import { access, readFile, writeFile } from "node:fs/promises";
 import { AsyncLocalStorage } from "node:async_hooks";
+import path from "node:path";
 import {
+  DEFAULT_MAX_BYTES,
   createEditToolDefinition,
   createGrepToolDefinition,
   createReadToolDefinition,
+  formatSize,
+  getAgentDir,
+  truncateHead,
+  truncateLine,
 } from "@earendil-works/pi-coding-agent";
-import { Text } from "@earendil-works/pi-tui";
 import { detectAndDecode, encodeText } from "../lib/encoding.js";
 import { executeEncodingAwareGrep } from "../lib/grep.js";
+import {
+  detectSupportedImageMimeType,
+  detectSupportedImageMimeTypeFromFile,
+} from "../lib/image-mime.js";
 
-function detectImageMimeType(buffer) {
-  if (buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) {
-    return "image/png";
-  }
-  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return "image/jpeg";
-  const ascii = buffer.toString("ascii");
-  if (ascii.startsWith("GIF87a") || ascii.startsWith("GIF89a")) return "image/gif";
-  if (ascii.startsWith("RIFF") && ascii.slice(8, 12) === "WEBP") return "image/webp";
-  if (ascii.startsWith("BM")) return "image/bmp";
-  return undefined;
-}
+function getExistingRipgrepPath() {
+  const managedPath = path.join(
+    getAgentDir(),
+    "bin",
+    process.platform === "win32" ? "rg.exe" : "rg",
+  );
+  if (existsSync(managedPath)) return managedPath;
 
-async function detectImageMimeTypeFromFile(path) {
-  const handle = await open(path, "r");
-  try {
-    const buffer = Buffer.alloc(16);
-    const { bytesRead } = await handle.read(buffer, 0, buffer.length, 0);
-    return detectImageMimeType(buffer.subarray(0, bytesRead));
-  } finally {
-    await handle.close();
-  }
+  const result = spawnSync("rg", ["--version"], { stdio: "pipe" });
+  return result.error ? undefined : "rg";
 }
 
 /**
@@ -81,18 +80,6 @@ export default function encodingPreservingTools(pi) {
     async execute(...args) {
       return editContext.run({}, () => tool.execute(...args));
     },
-
-    // The stock preview reads the file as UTF-8 before execute() gets a chance
-    // to decode it. Use a neutral call header; the normal result renderer still
-    // presents Pi's real post-edit diff.
-    renderCall(args, theme) {
-      const path = typeof args?.path === "string" ? args.path : "…";
-      return new Text(
-        `${theme.fg("toolTitle", theme.bold("edit"))} ${theme.fg("accent", path)}`,
-        0,
-        0,
-      );
-    },
   });
 
   const readTool = createReadToolDefinition(cwd, {
@@ -102,12 +89,12 @@ export default function encodingPreservingTools(pi) {
       },
 
       async detectImageMimeType(path) {
-        return detectImageMimeTypeFromFile(path);
+        return detectSupportedImageMimeTypeFromFile(path);
       },
 
       async readFile(path) {
         const buffer = await readFile(path);
-        if (detectImageMimeType(buffer)) return buffer;
+        if (detectSupportedImageMimeType(buffer)) return buffer;
         return Buffer.from(detectAndDecode(buffer, forcedEncoding).text, "utf8");
       },
     },
@@ -120,6 +107,39 @@ export default function encodingPreservingTools(pi) {
   });
 
   const grepTool = createGrepToolDefinition(cwd);
+  let ensureRipgrepPromise;
+
+  const ensureRipgrep = async (signal) => {
+    const existing = getExistingRipgrepPath();
+    if (existing) return existing;
+
+    ensureRipgrepPromise ??= (async () => {
+      // ensureTool() is intentionally internal to Pi. Calling the native grep
+      // executor with a missing path reaches its native ensure/download path
+      // before path validation, without performing a search.
+      const probePath = path.join(
+        cwd,
+        `.pi-tools-overwrite-rg-probe-${process.pid}-${Date.now()}`,
+      );
+      try {
+        await grepTool.execute(
+          "pi-tools-overwrite-ensure-rg",
+          { pattern: "", path: probePath, literal: true, limit: 1 },
+          signal,
+          undefined,
+          undefined,
+        );
+      } catch {
+        // The missing probe path is expected. Any ensure failure is reflected
+        // by the second path lookup below and the native-compatible error.
+      }
+      return getExistingRipgrepPath();
+    })();
+
+    const resolved = await ensureRipgrepPromise;
+    if (!resolved) ensureRipgrepPromise = undefined;
+    return resolved;
+  };
 
   pi.registerTool({
     ...grepTool,
@@ -131,6 +151,13 @@ export default function encodingPreservingTools(pi) {
         cwd,
         forcedEncoding,
         signal,
+        ensureRipgrep,
+        native: {
+          DEFAULT_MAX_BYTES,
+          formatSize,
+          truncateHead,
+          truncateLine,
+        },
       });
     },
   });

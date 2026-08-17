@@ -11,6 +11,11 @@ line-ending preservation, mutation queue, and cancellation behavior. The read
 override decodes text before Pi displays it, while grep performs separate UTF
 and Windows-1251 ripgrep passes so Cyrillic patterns work in either encoding.
 
+The overrides are based on Pi 0.84.2. They reuse Pi's native schemas,
+descriptions, renderers, edit engine, read engine, grep truncation helpers, and
+managed ripgrep installation. The grep executor follows the native control flow
+and adds only encoding classification plus a filtered Windows-1251 pass.
+
 ## Supported behavior
 
 - Valid UTF-8 remains UTF-8.
