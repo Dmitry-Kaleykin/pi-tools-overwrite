@@ -10,6 +10,9 @@ reusing Pi's own exact matching, multi-edit validation, diff rendering,
 line-ending preservation, mutation queue, and cancellation behavior. The read
 override decodes text before Pi displays it, while grep performs separate UTF
 and Windows-1251 ripgrep passes so Cyrillic patterns work in either encoding.
+The edit call preview runs the same native edit executor in no-write mode over
+the decoded file, so preview diagnostics and execution use identical matching
+and encoding validation.
 
 The overrides are based on Pi 0.84.2. They reuse Pi's native schemas,
 descriptions, renderers, edit engine, read engine, grep truncation helpers, and
@@ -23,6 +26,7 @@ and adds only encoding classification plus a filtered Windows-1251 pass.
 - Non-UTF-8 text automatically falls back to Windows-1251.
 - Characters that Windows-1251 cannot represent cause the edit to fail rather
   than silently changing or corrupting the file.
+- Edit previews decode with the same codec as execution and never write files.
 - Binary-looking files are rejected.
 
 ## Use it
