@@ -12,11 +12,11 @@
   ],
   "scripts": {
     "test": "node --test",
-    "check": "node --check extensions/encoding-preserving-edit.js && node --check lib/edit-preview.js && node --check lib/encoding.js && node --check lib/grep.js && node --check lib/image-mime.js"
+    "check": "node --check extensions/encoding-preserving-tools/index.js && node --check lib/edit-preview.js && node --check lib/encoding.js && node --check lib/grep.js && node --check lib/image-mime.js"
   },
   "pi": {
     "extensions": [
-      "./extensions/encoding-preserving-edit.js"
+      "./extensions/encoding-preserving-tools/index.js"
     ]
   },
   "peerDependencies": {

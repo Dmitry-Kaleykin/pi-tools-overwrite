@@ -13,13 +13,13 @@ import {
   truncateHead,
   truncateLine,
 } from "@earendil-works/pi-coding-agent";
-import { detectAndDecode, encodeText } from "../lib/encoding.js";
-import { createEncodingAwareEditRenderCall } from "../lib/edit-preview.js";
-import { executeEncodingAwareGrep } from "../lib/grep.js";
+import { detectAndDecode, encodeText } from "../../lib/encoding.js";
+import { createEncodingAwareEditRenderCall } from "../../lib/edit-preview.js";
+import { executeEncodingAwareGrep } from "../../lib/grep.js";
 import {
   detectSupportedImageMimeType,
   detectSupportedImageMimeTypeFromFile,
-} from "../lib/image-mime.js";
+} from "../../lib/image-mime.js";
 
 function getExistingRipgrepPath() {
   const managedPath = path.join(

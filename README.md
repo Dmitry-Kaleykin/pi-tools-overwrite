@@ -34,7 +34,7 @@ and adds only encoding classification plus a filtered Windows-1251 pass.
 Run Pi with the extension directly from this checkout:
 
 ```sh
-pi --extension ./extensions/encoding-preserving-edit.js
+pi --extension ./extensions/encoding-preserving-tools/index.js
 ```
 
 Or install the package for the current project:
@@ -60,7 +60,7 @@ encoding cannot be detected. If Pi may add Cyrillic text to such files, force
 Windows-1251 for every BOM-less file in that Pi process:
 
 ```sh
-PI_EDIT_ENCODING=windows-1251 pi --extension ./extensions/encoding-preserving-edit.js
+PI_EDIT_ENCODING=windows-1251 pi --extension ./extensions/encoding-preserving-tools/index.js
 ```
 
 A BOM still wins over the environment setting. The only accepted values are
